@@ -126,7 +126,12 @@ data.onPhoneNumber = function(something,s){
   if(s === null){ // User cancelled
     process.exit(0)
   }
-  data.user.phone = s.trim()
+  // The (old) Telegram API only accepts the number with a space between
+  // the country code and the rest of the number, e.g. "+999 12345678".
+  // Normalize whatever the user typed into that format.
+  var phone = '+'+s.replace(/\D/g,'')
+  var cclen = (phone.charAt(1) === '1' || phone.charAt(1) === '7') ? 1 : 2
+  data.user.phone = phone.substring(0,1+cclen)+' '+phone.substring(1+cclen)
   var mindate = moment()
   data.log('Checking your phone number with Telegram...')
   data.client.auth.sendCode(data.user.phone,5,'en',function(result){
@@ -175,7 +180,7 @@ data.connect = function(re){
         // Writes the new encrypted key to disk
         data.loader.stop()
         //data.log('Ready for phone number, use command: phone <number>')
-        data.promptBox.input('Phone number (international format):','+',data.onPhoneNumber)
+        data.promptBox.input('Phone number (international format, e.g. "+999 12345678"):','+',data.onPhoneNumber)
       })
     } else {
       data.whenReady()
